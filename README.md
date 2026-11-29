@@ -12,6 +12,7 @@ release assets.
 | `claude-code-proxy` | [pierzchalski/claude-code-proxy](https://github.com/pierzchalski/claude-code-proxy), a fork of [raine/claude-code-proxy](https://github.com/raine/claude-code-proxy) | pinned commit, Rust 1.91.1 musl |
 | `dwarfs-universal` | [DwarFS](https://github.com/mhx/dwarfs) — compressed read-only filesystem (`dwarfs`, `dwarfsck`, `dwarfsextract`, `mkdwarfs` aliases) | upstream release, sha256-pinned |
 | `fuse-overlayfs` | [fuse-overlayfs](https://github.com/containers/fuse-overlayfs) — FUSE overlayfs implementation | nixpkgs `pkgsStatic` |
+| `herdr` | [herdr](https://github.com/herdrdev/herdr) — terminal multiplexer | upstream release, sha256-pinned |
 | `ip`, `ss` | [iproute2](https://git.kernel.org/pub/scm/network/iproute2/iproute2.git/) — Linux networking utilities | nixpkgs `pkgsStatic` |
 | `nix-static` | [Nix](https://nixos.org/nix) — Nix package manager CLI | nixpkgs `pkgsStatic` (`nix.nix-cli`) |
 | `pandoc` | [Pandoc](https://github.com/jgm/pandoc) — document converter | upstream release, sha256-pinned |
@@ -119,8 +120,8 @@ fetches the pinned sources and copies their licence files; see
 
 ## Adding or bumping a tool
 
-- **Upstream release download** (rclone, pandoc, dwarfs, atuin): edit the
-  `version` and both per-system `expected_sha256` values in the tool's
+- **Upstream release download** (rclone, pandoc, dwarfs, atuin, herdr): edit
+  the `version` and both per-system `expected_sha256` values in the tool's
   `build_<tool>` function in `rebuild`. Get the hashes by downloading both
   archives and running `sha256sum`, and check them against upstream's
   published checksums where it has them. Then update the tool's rows in the

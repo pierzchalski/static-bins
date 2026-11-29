@@ -75,6 +75,7 @@ declare -ar REQUIRED_FILES=(
   claude-code-proxy
   dwarfs-universal
   fuse-overlayfs
+  herdr
   ip
   nix-static
   pandoc
@@ -93,6 +94,7 @@ declare -ar REQUIRED_PINS=(
   pin.pandoc.sha256
   pin.dwarfs.sha256
   pin.atuin.sha256
+  pin.herdr.sha256
   pin.bwrap.nix_out
   pin.fuse-overlayfs.nix_out
   pin.passt.nix_out
@@ -242,6 +244,7 @@ verify_system() {
     "$bin_dir/socat" -V >/dev/null 2>&1
     "$bin_dir/rclone" version >/dev/null
     "$bin_dir/atuin" --version >/dev/null
+    "$bin_dir/herdr" --version >/dev/null
     "$bin_dir/pandoc" --version >/dev/null
     # DwarFS 0.15.3 exposes its version in help, not a --version option.
     "$bin_dir/mkdwarfs" --help >/dev/null

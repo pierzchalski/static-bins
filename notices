@@ -23,11 +23,11 @@ target systems (the result does not depend on the build host or target):
 - claude-code-proxy: the fork's LICENSE at the commit pinned in rebuild, the
   licence files of every crate in its Cargo.lock (cargo vendor), and the Rust
   standard library's licences from the pinned toolchain.
-- atuin, pandoc, rclone, dwarfs: licence files from the release archive when
-  it carries them, otherwise from the upstream repository at the release tag,
-  each pinned by sha256.
+- atuin, pandoc, rclone, dwarfs, herdr: licence files from the release
+  archive when it carries them, otherwise from the upstream repository at the
+  release tag, each pinned by sha256.
 
-Language-ecosystem dependencies of the four upstream release binaries (Go,
+Language-ecosystem dependencies of the five upstream release binaries (Go,
 Rust and Haskell libraries) are not collected; THIRD_PARTY_NOTICES.md says
 where upstream documents them.
 
@@ -344,18 +344,23 @@ dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/GPL-
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/GPL-3.0-or-later.txt	fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0	LICENSES/GPL-3.0-or-later.txt
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/MIT.txt	b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5	LICENSES/MIT.txt
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/Unlicense.txt	0bdebfeda07d45dada625ae1317c6f833186e798b171d0db640bcf32e92a8240	LICENSES/Unlicense.txt
+herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
+herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/libghostty-vt/LICENSE	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	vendor/libghostty-vt/LICENSE
+herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/portable-pty/LICENSE.md	191c46fcf52061382b1c51a70311eb9081381cc158e5899f3739473a9432185b	vendor/portable-pty/LICENSE.md
 EOF_PINS
 declare -A upstream_licence=(
   [atuin]=MIT
   [pandoc]=GPL-2.0-or-later
   [rclone]=MIT
   [dwarfs]="GPL-3.0-or-later AND MIT"
+  [herdr]=Apache-2.0
 )
 declare -A upstream_home=(
   [atuin]=https://atuin.sh
   [pandoc]=https://github.com/jgm/pandoc
   [rclone]=https://rclone.org
   [dwarfs]=https://github.com/mhx/dwarfs
+  [herdr]=https://github.com/herdrdev/herdr
 )
 i=0
 while IFS=$'\t' read -r tool version url sha256 name; do
@@ -373,7 +378,7 @@ while IFS=$'\t' read -r tool version url sha256 name; do
     chmod 0644 "$dest/$name"
   fi
 done <"$upstream_pins"
-for tool in atuin pandoc rclone dwarfs; do
+for tool in atuin pandoc rclone dwarfs herdr; do
   version="$(rebuild_value "$tool" version)"
   printf '%s\t%s-%s\t%s\t%s\t%s\t%s\n' "$tool" "$tool" "$version" "$version" "${upstream_licence[$tool]}" \
     "${upstream_home[$tool]}" "$(find "$staging/licenses/$tool" -type f | wc -l)" >>"$notes"
@@ -400,7 +405,7 @@ own_component() {
     *) echo "$1" ;;
   esac
 }
-tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs iproute2 iptables nix pandoc passt rclone socat sops)
+tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs herdr iproute2 iptables nix pandoc passt rclone socat sops)
 {
   printf '# Third-party notices\n\n'
   printf 'The static-bins release binaries are built from the projects below. Each\n'
@@ -445,6 +450,11 @@ tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs iproute2 iptabl
         printf '\nThe universal binary bundles C++ libraries chosen by its upstream build;\n'
         printf 'upstream'"'"'s `LICENSES/` directory (copied here) holds their licence texts, and\n'
         printf 'https://github.com/mhx/dwarfs/tree/v%s documents which code uses which.\n' "$(rebuild_value dwarfs version)" ;;
+      herdr)
+        printf '\nherdr is a Rust program that vendors libghostty-vt and portable-pty (both\n'
+        printf 'MIT; their licence files from upstream'"'"'s `vendor/` are copied here). Its crate\n'
+        printf 'dependencies and libghostty-vt'"'"'s own dependencies are not collected here. See\n'
+        printf '`Cargo.lock` and `vendor/` at https://github.com/herdrdev/herdr/tree/v%s.\n' "$(rebuild_value herdr version)" ;;
       claude-code-proxy)
         printf '\n`CRATES.md` lists every crate in its `Cargo.lock` with its declared licence;\n'
         printf 'licence files shipped by the crates are in `crates/`. `rust-std/` holds the\n'
