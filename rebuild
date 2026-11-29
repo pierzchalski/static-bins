@@ -21,7 +21,8 @@ Usage: rebuild --tool <tool|all> [--system x86_64-linux|aarch64-linux]
 
 Tools:
   claude-code-proxy, bwrap, fuse-overlayfs, passt, iptables, iproute2,
-  nix, caddy, sops, socat, rclone, pandoc, dwarfs, atuin, herdr, all
+  nix, caddy, sops, socat, rclone, pandoc, dwarfs, atuin, herdr,
+  herdr-core, all
 
 Options:
   --tool NAME   Tool to build, or "all" for the complete bundle.
@@ -157,6 +158,7 @@ declare -ar ALL_TOOLS=(
   dwarfs
   atuin
   herdr
+  herdr-core
 )
 
 is_known_tool=0
@@ -320,7 +322,7 @@ select_nix_packages() {
     bwrap | fuse-overlayfs | passt | iptables | iproute2 | nix | caddy | sops | socat)
       append_nix_package "static-$selected-$TARGET_SYSTEM"
       ;;
-    rclone | pandoc | dwarfs | atuin | herdr) ;;
+    rclone | pandoc | dwarfs | atuin | herdr | herdr-core) ;;
   esac
 }
 
@@ -783,6 +785,34 @@ build_herdr() {
     [[ "$("$candidate" --version | awk '{print $2}')" == "$version" ]]
   fi
   install_binary "$candidate" herdr
+}
+
+build_herdr_core() {
+  local version=0.1.22
+  local expected_sha256 url scratch archive candidate
+  case "$TARGET_SYSTEM" in
+    x86_64-linux) expected_sha256=3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df ;;
+    aarch64-linux) expected_sha256=98757985245d45f8d73dd85e68b139b7f167c28488bb89edd9834c3f5a5cf4cf ;;
+  esac
+  url="https://releases.herdr.dev/core/$version/herdr-core-linux-$HERDR_ARCH.tar.gz"
+  scratch="$(new_scratch herdr-core)"
+  archive="$scratch/herdr-core.tar.gz"
+  curl -fsSL -o "$archive" "$url"
+  [[ "$(sha256sum "$archive" | awk '{print $1}')" == "$expected_sha256" ]] || {
+    echo 'rebuild: herdr-core release sha256 mismatch' >&2
+    return 1
+  }
+  tar -xzf "$archive" -C "$scratch" herdr-core
+  candidate="$scratch/herdr-core"
+  chmod u+w "$candidate"
+  if [[ "$("$RESOLVE_SYSTEM")" == "$TARGET_SYSTEM" ]]; then
+    # Upstream's cli.rs answers --version while parsing arguments, before it
+    # resolves a state directory or connects to (or starts) a daemon.
+    [[ "$("$candidate" --version | awk '{print $2}')" == "$version" ]]
+  fi
+  install_binary "$candidate" herdr-core
+  # Upstream's installer adds hc as a symlink to herdr-core.
+  ln -sfn herdr-core "$BIN_DIR/hc"
 }
 
 refresh_manifest() {

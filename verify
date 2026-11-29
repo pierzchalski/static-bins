@@ -76,6 +76,7 @@ declare -ar REQUIRED_FILES=(
   dwarfs-universal
   fuse-overlayfs
   herdr
+  herdr-core
   ip
   nix-static
   pandoc
@@ -95,6 +96,7 @@ declare -ar REQUIRED_PINS=(
   pin.dwarfs.sha256
   pin.atuin.sha256
   pin.herdr.sha256
+  pin.herdr-core.sha256
   pin.bwrap.nix_out
   pin.fuse-overlayfs.nix_out
   pin.passt.nix_out
@@ -109,6 +111,7 @@ declare -ar REQUIRED_LINKS=(
   'dwarfs:dwarfs-universal'
   'dwarfsck:dwarfs-universal'
   'dwarfsextract:dwarfs-universal'
+  'hc:herdr-core'
   'iptables:xtables-nft-multi'
   'iptables-save:xtables-nft-multi'
   'mkdwarfs:dwarfs-universal'
@@ -245,6 +248,8 @@ verify_system() {
     "$bin_dir/rclone" version >/dev/null
     "$bin_dir/atuin" --version >/dev/null
     "$bin_dir/herdr" --version >/dev/null
+    "$bin_dir/herdr-core" --version >/dev/null
+    "$bin_dir/hc" --version >/dev/null
     "$bin_dir/pandoc" --version >/dev/null
     # DwarFS 0.15.3 exposes its version in help, not a --version option.
     "$bin_dir/mkdwarfs" --help >/dev/null
