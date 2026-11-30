@@ -23,13 +23,15 @@ target systems (the result does not depend on the build host or target):
 - claude-code-proxy: the fork's LICENSE at the commit pinned in rebuild, the
   licence files of every crate in its Cargo.lock (cargo vendor), and the Rust
   standard library's licences from the pinned toolchain.
-- atuin, pandoc, rclone, dwarfs, herdr: licence files from the release
-  archive when it carries them, otherwise from the upstream repository at the
-  release tag, each pinned by sha256.
+- atuin, pandoc, rclone, dwarfs, herdr, herdr-core: licence files from the
+  release archive when it carries them, otherwise from the upstream
+  repository at the release tag, each pinned by sha256.
 
-Language-ecosystem dependencies of the five upstream release binaries (Go,
-Rust and Haskell libraries) are not collected; THIRD_PARTY_NOTICES.md says
-where upstream documents them.
+Language-ecosystem dependencies of atuin, pandoc, rclone, dwarfs and herdr
+(Go, Rust and Haskell libraries) are not collected; THIRD_PARTY_NOTICES.md
+says where upstream documents them. herdr-core's are in upstream's
+THIRD-PARTY-NOTICES, copied from the release tag (the release archive ships
+the same file).
 
 Options:
   --out DIR   Output directory; must not exist yet.
@@ -347,6 +349,9 @@ dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/Unli
 herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
 herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/libghostty-vt/LICENSE	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	vendor/libghostty-vt/LICENSE
 herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/portable-pty/LICENSE.md	191c46fcf52061382b1c51a70311eb9081381cc158e5899f3739473a9432185b	vendor/portable-pty/LICENSE.md
+herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
+herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/distribution/notices/ghostty.txt	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	distribution/notices/ghostty.txt
+herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/crates/herdr-core/THIRD-PARTY-NOTICES	3f47db789d2ca84bba20126be453f76e6d06c3901655645a98bb353721b0aa44	crates/herdr-core/THIRD-PARTY-NOTICES
 EOF_PINS
 declare -A upstream_licence=(
   [atuin]=MIT
@@ -354,6 +359,7 @@ declare -A upstream_licence=(
   [rclone]=MIT
   [dwarfs]="GPL-3.0-or-later AND MIT"
   [herdr]=Apache-2.0
+  [herdr-core]=Apache-2.0
 )
 declare -A upstream_home=(
   [atuin]=https://atuin.sh
@@ -361,11 +367,12 @@ declare -A upstream_home=(
   [rclone]=https://rclone.org
   [dwarfs]=https://github.com/mhx/dwarfs
   [herdr]=https://github.com/herdrdev/herdr
+  [herdr-core]=https://github.com/herdrdev/herdr-core
 )
 i=0
 while IFS=$'\t' read -r tool version url sha256 name; do
-  [[ "$(rebuild_value "$tool" version)" == "$version" ]] ||
-    die "$tool is $(rebuild_value "$tool" version) in rebuild but $version in notices; update the pin table"
+  [[ "$(rebuild_value "${tool//-/_}" version)" == "$version" ]] ||
+    die "$tool is $(rebuild_value "${tool//-/_}" version) in rebuild but $version in notices; update the pin table"
   dest="$staging/licenses/$tool/$tool-$version"
   mkdir -p "$dest"
   i=$((i + 1))
@@ -378,8 +385,8 @@ while IFS=$'\t' read -r tool version url sha256 name; do
     chmod 0644 "$dest/$name"
   fi
 done <"$upstream_pins"
-for tool in atuin pandoc rclone dwarfs herdr; do
-  version="$(rebuild_value "$tool" version)"
+for tool in atuin pandoc rclone dwarfs herdr herdr-core; do
+  version="$(rebuild_value "${tool//-/_}" version)"
   printf '%s\t%s-%s\t%s\t%s\t%s\t%s\n' "$tool" "$tool" "$version" "$version" "${upstream_licence[$tool]}" \
     "${upstream_home[$tool]}" "$(find "$staging/licenses/$tool" -type f | wc -l)" >>"$notes"
 done
@@ -393,6 +400,7 @@ binaries_of() {
     iptables) echo 'xtables-nft-multi (iptables, iptables-save)' ;;
     nix) echo nix-static ;;
     dwarfs) echo 'dwarfs-universal (dwarfs, dwarfsck, dwarfsextract, mkdwarfs)' ;;
+    herdr-core) echo 'herdr-core (hc)' ;;
     passt) echo 'passt (pasta)' ;;
     *) echo "$1" ;;
   esac
@@ -405,7 +413,7 @@ own_component() {
     *) echo "$1" ;;
   esac
 }
-tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs herdr iproute2 iptables nix pandoc passt rclone socat sops)
+tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs herdr herdr-core iproute2 iptables nix pandoc passt rclone socat sops)
 {
   printf '# Third-party notices\n\n'
   printf 'The static-bins release binaries are built from the projects below. Each\n'
@@ -455,6 +463,13 @@ tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs herdr iproute2 
         printf 'MIT; their licence files from upstream'"'"'s `vendor/` are copied here). Its crate\n'
         printf 'dependencies and libghostty-vt'"'"'s own dependencies are not collected here. See\n'
         printf '`Cargo.lock` and `vendor/` at https://github.com/herdrdev/herdr/tree/v%s.\n' "$(rebuild_value herdr version)" ;;
+      herdr-core)
+        printf '\nherdr-core is a Rust program that vendors libghostty-vt. Upstream'"'"'s\n'
+        printf '`crates/herdr-core/THIRD-PARTY-NOTICES` (copied here; the release archive\n'
+        printf 'ships the same file) holds the licence texts of libghostty-vt and the\n'
+        printf 'simdutf, Highway and Wuffs code built into it, uucode, Zig'"'"'s compiler_rt,\n'
+        printf 'musl, the Rust standard library and compiler runtime, and each registry\n'
+        printf 'crate in its `Cargo.lock`. See https://github.com/herdrdev/herdr-core/tree/v%s.\n' "$(rebuild_value herdr_core version)" ;;
       claude-code-proxy)
         printf '\n`CRATES.md` lists every crate in its `Cargo.lock` with its declared licence;\n'
         printf 'licence files shipped by the crates are in `crates/`. `rust-std/` holds the\n'
