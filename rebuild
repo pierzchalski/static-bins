@@ -21,7 +21,7 @@ Usage: rebuild --tool <tool|all> [--system x86_64-linux|aarch64-linux]
 
 Tools:
   claude-code-proxy, bwrap, fuse-overlayfs, passt, iptables, iproute2,
-  nix, caddy, sops, socat, rclone, pandoc, dwarfs, atuin, herdr,
+  nix, caddy, sops, socat, rclone, pandoc, dwarfs, atuin,
   herdr-core, all
 
 Options:
@@ -157,7 +157,6 @@ declare -ar ALL_TOOLS=(
   pandoc
   dwarfs
   atuin
-  herdr
   herdr-core
 )
 
@@ -322,7 +321,7 @@ select_nix_packages() {
     bwrap | fuse-overlayfs | passt | iptables | iproute2 | nix | caddy | sops | socat)
       append_nix_package "static-$selected-$TARGET_SYSTEM"
       ;;
-    rclone | pandoc | dwarfs | atuin | herdr | herdr-core) ;;
+    rclone | pandoc | dwarfs | atuin | herdr-core) ;;
   esac
 }
 
@@ -763,28 +762,6 @@ build_atuin() {
     [[ "$("$candidate" --version | awk '{print $2}')" == "$version" ]]
   fi
   install_binary "$candidate" atuin
-}
-
-build_herdr() {
-  local version=0.9.5
-  local expected_sha256 url scratch candidate
-  case "$TARGET_SYSTEM" in
-    x86_64-linux) expected_sha256=14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d ;;
-    aarch64-linux) expected_sha256=17d7536f2da50859523680ef279dffcac8e4a235f4e46fe8da6c2ec44141897c ;;
-  esac
-  url="https://github.com/herdrdev/herdr/releases/download/v$version/herdr-linux-$HERDR_ARCH"
-  scratch="$(new_scratch herdr)"
-  candidate="$scratch/herdr"
-  curl -fsSL -o "$candidate" "$url"
-  [[ "$(sha256sum "$candidate" | awk '{print $1}')" == "$expected_sha256" ]] || {
-    echo 'rebuild: herdr release sha256 mismatch' >&2
-    return 1
-  }
-  chmod 0755 "$candidate"
-  if [[ "$("$RESOLVE_SYSTEM")" == "$TARGET_SYSTEM" ]]; then
-    [[ "$("$candidate" --version | awk '{print $2}')" == "$version" ]]
-  fi
-  install_binary "$candidate" herdr
 }
 
 build_herdr_core() {
