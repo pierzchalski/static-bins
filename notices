@@ -27,9 +27,11 @@ target systems (the result does not depend on the build host or target):
   release archive when it carries them, otherwise from the upstream
   repository at the release tag, each pinned by sha256.
 
-Language-ecosystem dependencies of the six upstream release binaries (Go,
-Rust and Haskell libraries) are not collected; THIRD_PARTY_NOTICES.md says
-where upstream documents them.
+Language-ecosystem dependencies of atuin, pandoc, rclone, dwarfs and herdr
+(Go, Rust and Haskell libraries) are not collected; THIRD_PARTY_NOTICES.md
+says where upstream documents them. herdr-core's are in upstream's
+THIRD-PARTY-NOTICES, copied from the release tag (the release archive ships
+the same file).
 
 Options:
   --out DIR   Output directory; must not exist yet.
@@ -349,6 +351,7 @@ herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/libgh
 herdr	0.9.5	https://raw.githubusercontent.com/herdrdev/herdr/v0.9.5/vendor/portable-pty/LICENSE.md	191c46fcf52061382b1c51a70311eb9081381cc158e5899f3739473a9432185b	vendor/portable-pty/LICENSE.md
 herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
 herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/distribution/notices/ghostty.txt	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	distribution/notices/ghostty.txt
+herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/crates/herdr-core/THIRD-PARTY-NOTICES	3f47db789d2ca84bba20126be453f76e6d06c3901655645a98bb353721b0aa44	crates/herdr-core/THIRD-PARTY-NOTICES
 EOF_PINS
 declare -A upstream_licence=(
   [atuin]=MIT
@@ -461,11 +464,12 @@ tools=(atuin bwrap caddy claude-code-proxy dwarfs fuse-overlayfs herdr herdr-cor
         printf 'dependencies and libghostty-vt'"'"'s own dependencies are not collected here. See\n'
         printf '`Cargo.lock` and `vendor/` at https://github.com/herdrdev/herdr/tree/v%s.\n' "$(rebuild_value herdr version)" ;;
       herdr-core)
-        printf '\nherdr-core is a Rust program that vendors libghostty-vt (MIT; its licence\n'
-        printf 'text from upstream'"'"'s `distribution/notices/` is copied here). Its crate\n'
-        printf 'dependencies and libghostty-vt'"'"'s own dependencies are not collected here.\n'
-        printf 'Upstream lists them in `crates/herdr-core/THIRD-PARTY-NOTICES`, also shipped\n'
-        printf 'in its release archive; see https://github.com/herdrdev/herdr-core/tree/v%s.\n' "$(rebuild_value herdr_core version)" ;;
+        printf '\nherdr-core is a Rust program that vendors libghostty-vt. Upstream'"'"'s\n'
+        printf '`crates/herdr-core/THIRD-PARTY-NOTICES` (copied here; the release archive\n'
+        printf 'ships the same file) holds the licence texts of libghostty-vt and the\n'
+        printf 'simdutf, Highway and Wuffs code built into it, uucode, Zig'"'"'s compiler_rt,\n'
+        printf 'musl, the Rust standard library and compiler runtime, and each registry\n'
+        printf 'crate in its `Cargo.lock`. See https://github.com/herdrdev/herdr-core/tree/v%s.\n' "$(rebuild_value herdr_core version)" ;;
       claude-code-proxy)
         printf '\n`CRATES.md` lists every crate in its `Cargo.lock` with its declared licence;\n'
         printf 'licence files shipped by the crates are in `crates/`. `rust-std/` holds the\n'
