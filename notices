@@ -346,9 +346,9 @@ dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/GPL-
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/GPL-3.0-or-later.txt	fb981668c18a279e285fc4d83fba1e836cc84dd4daa73c9697d3cfd2d8aca6e0	LICENSES/GPL-3.0-or-later.txt
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/MIT.txt	b05785f9f18e6716bab63424b11454513b9943a222595b70411009202fc592b5	LICENSES/MIT.txt
 dwarfs	0.15.3	https://raw.githubusercontent.com/mhx/dwarfs/v0.15.3/LICENSES/Unlicense.txt	0bdebfeda07d45dada625ae1317c6f833186e798b171d0db640bcf32e92a8240	LICENSES/Unlicense.txt
-herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
-herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/distribution/notices/ghostty.txt	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	distribution/notices/ghostty.txt
-herdr-core	0.1.22	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.22/crates/herdr-core/THIRD-PARTY-NOTICES	3f47db789d2ca84bba20126be453f76e6d06c3901655645a98bb353721b0aa44	crates/herdr-core/THIRD-PARTY-NOTICES
+herdr-core	0.1.23	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.23/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4	LICENSE
+herdr-core	0.1.23	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.23/distribution/notices/ghostty.txt	386211873e5b7a02f663ae4d7adf96285999f91608f8f9f31fecfd0f4095e6f1	distribution/notices/ghostty.txt
+herdr-core	0.1.23	https://raw.githubusercontent.com/herdrdev/herdr-core/v0.1.23/crates/herdr-core/THIRD-PARTY-NOTICES	57e9c8a2f5e5ea508d719c5bc8d02dc1b3828ce897c713644e187532af9a274c	crates/herdr-core/THIRD-PARTY-NOTICES
 EOF_PINS
 declare -A upstream_licence=(
   [atuin]=MIT
