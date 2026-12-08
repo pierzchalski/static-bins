@@ -551,15 +551,17 @@ build_nix_binary() {
 }
 
 build_claude_code_proxy() {
-  # Ed's fork of raine/claude-code-proxy, tag eap/v0.1.42-dynamic-models:
+  # Ed's fork of raine/claude-code-proxy, tag eap/v0.1.42-catalog-miss-refresh:
   # upstream v0.1.42 plus the fork's Codex changes (CCP_CODEX_AUTH_FILE, the
   # empty-completion handling from eap/v0.1.42-codex-cli-auth) and a Codex
-  # model catalog loaded from the Codex backend's /models endpoint. The binary
+  # model catalog loaded from the Codex backend's /models endpoint, asked for
+  # as client_version 999.0.0; a request for a model the catalog lacks may
+  # refresh an expired login before the catalog is fetched again. The binary
   # still reports 0.1.42. Each pinned commit carries a tag in the fork
   # (eap/v<upstream>-<topic>) so it stays fetchable after the branch is rebased
   # onto a newer upstream; tag before bumping, never move a tag.
   local version=0.1.42
-  local commit=b885d40bdb359204fd8fb05fc28a9a78c607a71d
+  local commit=1162dd7b9a9851a229df594b172dd98454bbd1c8
   local lock_sha256=ae50546b00bf4da3ca5b06ecf72675004969b50ceba1780c45915a1740d3ca93
   local cargo_home remap_flags scratch rust_toolchain source_binary target_ar
   local target_cc
