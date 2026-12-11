@@ -2,34 +2,24 @@
   description = "Pinned toolchains and packages for the static-bins release bundle.";
 
   inputs = {
-    # Supplies rust-overlay's package set (the claude-code-proxy Rust toolchain).
+    # Supplies lib, the host-system helpers and the formatter.
     nixpkgs.url = "github:nixos/nixpkgs?ref=25.05";
 
     # Source of every Nix-built static tool, both musl cross toolchains, and the
     # build utilities. Keep this revision explicit so x86_64 and aarch64 builds
     # cannot drift with the caller's Nix registry.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/aff8a0b28396750446e5537a96461bc4facdb287";
-
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs = {
     nixpkgs,
     nixpkgs-unstable,
-    rust-overlay,
     ...
   }: let
     # Build hosts. Either host can build both targets.
     host-systems = ["x86_64-linux" "aarch64-linux"];
     for-each-host = f: nixpkgs.lib.genAttrs host-systems f;
     host-packages = system: let
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [(import rust-overlay)];
-      };
       pkgs-unstable = import nixpkgs-unstable {
         inherit system;
       };
@@ -73,12 +63,6 @@
       (mk-static-packages "x86_64-linux" static-targets.x86_64-linux)
       // (mk-static-packages "aarch64-linux" static-targets.aarch64-linux)
       // {
-        static-rust-toolchain = pkgs.rust-bin.stable."1.91.1".minimal.override {
-          targets = [
-            "x86_64-unknown-linux-musl"
-            "aarch64-unknown-linux-musl"
-          ];
-        };
         static-build-tools = pkgs-unstable.buildEnv {
           name = "static-bins-build-tools";
           paths = with pkgs-unstable; [
@@ -97,10 +81,6 @@
             libarchive
           ];
         };
-        static-cc-x86_64-linux = static-targets.x86_64-linux.stdenv.cc;
-        static-cc-aarch64-linux = static-targets.aarch64-linux.stdenv.cc;
-        static-binutils-x86_64-linux = static-targets.x86_64-linux.stdenv.cc.bintools;
-        static-binutils-aarch64-linux = static-targets.aarch64-linux.stdenv.cc.bintools;
       };
   in {
     packages = for-each-host host-packages;
