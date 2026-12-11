@@ -9,7 +9,6 @@ release assets.
 | `atuin` | [Atuin](https://atuin.sh) — shell history sync and search | upstream release, sha256-pinned |
 | `bwrap` | [Bubblewrap](https://github.com/containers/bubblewrap) — unprivileged sandboxing | nixpkgs `pkgsStatic` |
 | `caddy` | [Caddy](https://caddyserver.com) — HTTP server | nixpkgs `pkgsStatic` |
-| `claude-code-proxy` | [pierzchalski/claude-code-proxy](https://github.com/pierzchalski/claude-code-proxy), a fork of [raine/claude-code-proxy](https://github.com/raine/claude-code-proxy) | pinned commit, Rust 1.91.1 musl |
 | `dwarfs-universal` | [DwarFS](https://github.com/mhx/dwarfs) — compressed read-only filesystem (`dwarfs`, `dwarfsck`, `dwarfsextract`, `mkdwarfs` aliases) | upstream release, sha256-pinned |
 | `fuse-overlayfs` | [fuse-overlayfs](https://github.com/containers/fuse-overlayfs) — FUSE overlayfs implementation | nixpkgs `pkgsStatic` |
 | `herdr-core` | [herdr-core](https://github.com/herdrdev/herdr-core) — terminal runtime for coding agents (`hc` alias) | upstream release, sha256-pinned |
@@ -36,12 +35,11 @@ each per-system tarball and as the `licenses.tar.gz` release asset.
 Each release (tag `vYYYY.MM.DD`) carries, per system:
 
 - `<file>-<system>`: one asset per regular file in `bin/`, e.g.
-  `claude-code-proxy-x86_64-linux`.
+  `rclone-x86_64-linux`.
 - `SHA256SUMS-<system>`: `sha256sum` manifest, paths written as `bin/<file>`.
 - `BUILDINFO-<system>`: provenance. The repository commit, hashes of
   `flake.nix`, `flake.lock` and `rebuild`, one `pin.<tool>.*` line per source
-  pin (release version and sha256, Rust source commit and `Cargo.lock` hash,
-  or Nix output path), and one `alias.<name>=<target>` line per multicall
+  pin (release version and sha256, or Nix output path), and one `alias.<name>=<target>` line per multicall
   alias.
 - `static-bins-<system>.tar.gz`: `bin/` (aliases as relative symlinks, mode
   0755), `SHA256SUMS`, `BUILDINFO`, `THIRD_PARTY_NOTICES.md` and `licenses/`,
@@ -92,10 +90,8 @@ diff x/SHA256SUMS pinned/SHA256SUMS-x86_64-linux
 
 ## Building locally
 
-Requires Nix with flakes, and `python3` on the host for the native runtime
-smoke test (`verify-claude-code-proxy`) that `verify`, and so `rebuild`, runs.
-Everything else, including
-both musl cross toolchains, comes from `flake.nix`.
+Requires Nix with flakes. Everything else, including both musl cross
+toolchains, comes from `flake.nix`.
 
 ```sh
 ./rebuild --tool all --system x86_64-linux    # out/x86_64-linux/
@@ -128,13 +124,6 @@ fetches the pinned sources and copies their licence files; see
   tool's rows in the pin table in `notices` (licence file URLs at the new
   tag, and their sha256); `notices` refuses to run while the versions
   disagree.
-- **claude-code-proxy**: tag the new commit in the fork
-  (`eap/v<upstream>-<topic>`; never move a tag), then update `version`,
-  `commit` and `lock_sha256` (the sha256 of its `Cargo.lock`) in
-  `build_claude_code_proxy`. `verify` runs `verify-claude-code-proxy` on
-  the native binary: against a stub Codex backend, it checks that an empty
-  completion after a successful `tool_result` is retried once and then
-  answered as `end_turn` (pierzchalski/tickets#919). It needs `python3`.
 - **Nix-built tools**: they follow `nixpkgs-unstable` in `flake.nix`. Change
   the pinned revision there and run `nix flake update nixpkgs-unstable`; this
   moves every Nix-built tool at once.

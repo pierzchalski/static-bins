@@ -20,9 +20,8 @@ Usage: rebuild --tool <tool|all> [--system x86_64-linux|aarch64-linux]
                [--out DIR] [--partial]
 
 Tools:
-  claude-code-proxy, bwrap, fuse-overlayfs, passt, iptables, iproute2,
-  nix, caddy, sops, socat, rclone, pandoc, dwarfs, atuin,
-  herdr-core, all
+  bwrap, fuse-overlayfs, passt, iptables, iproute2, nix, caddy, sops,
+  socat, rclone, pandoc, dwarfs, atuin, herdr-core, all
 
 Options:
   --tool NAME   Tool to build, or "all" for the complete bundle.
@@ -34,11 +33,11 @@ Options:
                 result is not a releasable bundle.
   -h, --help    Show this help.
 
-All Nix-built tools, both cross compilers, Rust 1.91.1, and the build
-utilities come from the repository flake. Binaries are shipped as their
-source produces them: no extra strip pass and no executable packing. Outputs
-are staged outside the output directory and installed with an atomic rename. A successful build
-refreshes the target's SHA256SUMS manifest and BUILDINFO provenance.
+All Nix-built tools and the build utilities come from the repository
+flake. Binaries are shipped as their source produces them: no extra strip
+pass and no executable packing. Outputs are staged outside the output
+directory and installed with an atomic rename. A successful build refreshes
+the target's SHA256SUMS manifest and BUILDINFO provenance.
 
 A single-tool build without --partial updates an existing complete bundle in
 place, after verifying that the bundle was built from this checkout's
@@ -143,7 +142,6 @@ case "$TARGET_SYSTEM" in
 esac
 
 declare -ar ALL_TOOLS=(
-  claude-code-proxy
   bwrap
   fuse-overlayfs
   passt
@@ -274,26 +272,6 @@ nix_output() {
   printf '%s\n' "${NIX_OUTPUTS[$package]}"
 }
 
-nix_output_containing() {
-  local package=$1
-  shift
-  local output relative outputs
-
-  outputs="$(nix_output "$package")"
-  while IFS= read -r output; do
-    for relative in "$@"; do
-      if [[ -x "$output/$relative" ]]; then
-        printf '%s\n' "$output"
-        return 0
-      fi
-    done
-  done <<<"$outputs"
-
-  printf 'rebuild: no output from %s contains any of: %s\n' \
-    "$package" "$*" >&2
-  return 1
-}
-
 append_nix_package() {
   local candidate=$1 existing
   for existing in "${REQUIRED_NIX_PACKAGES[@]}"; do
@@ -306,17 +284,9 @@ select_nix_packages() {
   local selected=$1 package
   case "$selected" in
     all)
-      append_nix_package static-rust-toolchain
-      append_nix_package "static-cc-$TARGET_SYSTEM"
-      append_nix_package "static-binutils-$TARGET_SYSTEM"
       for package in bwrap fuse-overlayfs passt iptables iproute2 nix caddy sops socat; do
         append_nix_package "static-$package-$TARGET_SYSTEM"
       done
-      ;;
-    claude-code-proxy)
-      append_nix_package static-rust-toolchain
-      append_nix_package "static-cc-$TARGET_SYSTEM"
-      append_nix_package "static-binutils-$TARGET_SYSTEM"
       ;;
     bwrap | fuse-overlayfs | passt | iptables | iproute2 | nix | caddy | sops | socat)
       append_nix_package "static-$selected-$TARGET_SYSTEM"
@@ -388,7 +358,7 @@ terminate_workers() {
 
   mapfile -t active_workers < <(jobs -pr)
   # Job control makes each worker PID its process-group ID.
-  # Signal the whole group so cargo/curl children cannot outlive the worker
+  # Signal the whole group so child processes cannot outlive the worker
   # shell and race cleanup of their scratch directory.
   for pid in "${active_workers[@]}"; do
     if kill -0 -- "-$pid" 2>/dev/null; then
@@ -548,88 +518,6 @@ build_nix_binary() {
   candidate="$scratch/$output_name"
   cp "$output/$source_relative" "$candidate"
   install_binary "$candidate" "$output_name"
-}
-
-build_claude_code_proxy() {
-  # Ed's fork of raine/claude-code-proxy, tag eap/v0.1.42-catalog-miss-refresh:
-  # upstream v0.1.42 plus the fork's Codex changes (CCP_CODEX_AUTH_FILE, the
-  # empty-completion handling from eap/v0.1.42-codex-cli-auth) and a Codex
-  # model catalog loaded from the Codex backend's /models endpoint, asked for
-  # as client_version 999.0.0; a request for a model the catalog lacks may
-  # refresh an expired login before the catalog is fetched again. The binary
-  # still reports 0.1.42. Each pinned commit carries a tag in the fork
-  # (eap/v<upstream>-<topic>) so it stays fetchable after the branch is rebased
-  # onto a newer upstream; tag before bumping, never move a tag.
-  local version=0.1.42
-  local commit=1162dd7b9a9851a229df594b172dd98454bbd1c8
-  local lock_sha256=ae50546b00bf4da3ca5b06ecf72675004969b50ceba1780c45915a1740d3ca93
-  local cargo_home remap_flags scratch rust_toolchain source_binary target_ar
-  local target_cc
-  local target_env_suffix
-
-  scratch="$(new_scratch claude-code-proxy)"
-  git init --quiet "$scratch/source"
-  git -C "$scratch/source" remote add origin https://github.com/pierzchalski/claude-code-proxy.git
-  git -C "$scratch/source" fetch --quiet --depth 1 origin "$commit"
-  git -C "$scratch/source" checkout --quiet FETCH_HEAD
-  [[ "$(git -C "$scratch/source" rev-parse HEAD)" == "$commit" ]] || {
-    echo 'rebuild: claude-code-proxy commit verification failed' >&2
-    return 1
-  }
-  [[ "$(sha256sum "$scratch/source/Cargo.lock" | awk '{print $1}')" == "$lock_sha256" ]] || {
-    echo 'rebuild: claude-code-proxy Cargo.lock verification failed' >&2
-    return 1
-  }
-
-  # Give the fetched standalone package its own workspace boundary so Cargo
-  # never adopts an enclosing Cargo.toml; its pinned dependencies and lockfile
-  # stay unchanged. (Kept from the devcontainer recipe, where scratch lived
-  # below a Cargo workspace, so the build inputs stay identical.)
-  printf '\n[workspace]\n' >>"$scratch/source/Cargo.toml"
-
-  rust_toolchain="$(nix_output static-rust-toolchain)"
-  target_cc="$(nix_output_containing "static-cc-$TARGET_SYSTEM" \
-    "bin/$TARGET_TRIPLE-gcc")"
-  target_ar="$(nix_output_containing "static-binutils-$TARGET_SYSTEM" \
-    "bin/$TARGET_TRIPLE-ar")/bin/$TARGET_TRIPLE-ar"
-  target_env_suffix=${TARGET_TRIPLE//-/_}
-  export PATH="$rust_toolchain/bin:$target_cc/bin:$PATH"
-  export "CC_$target_env_suffix=$target_cc/bin/$TARGET_TRIPLE-gcc"
-  export "AR_$target_env_suffix=$target_ar"
-  case "$TARGET_SYSTEM" in
-    x86_64-linux)
-      export CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER="$target_cc/bin/$TARGET_TRIPLE-gcc"
-      ;;
-    aarch64-linux)
-      export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="$target_cc/bin/$TARGET_TRIPLE-gcc"
-      ;;
-  esac
-  # Map the build-host paths rustc would otherwise embed (panic locations and
-  # debug strings name the registry sources and the checkout) to fixed ones,
-  # so the binary does not depend on CARGO_HOME or the scratch directory.
-  cargo_home=${CARGO_HOME:-$HOME/.cargo}
-  mkdir -p -- "$cargo_home"
-  remap_flags=(
-    "--remap-path-prefix=$cargo_home=/cargo"
-    "--remap-path-prefix=$scratch/source=/build/claude-code-proxy"
-  )
-  if [[ "$(cd -- "$cargo_home" && pwd -P)" != "$cargo_home" ]]; then
-    remap_flags+=("--remap-path-prefix=$(cd -- "$cargo_home" && pwd -P)=/cargo")
-  fi
-  (
-    cd "$scratch/source"
-    # Cargo splits CARGO_ENCODED_RUSTFLAGS on 0x1f only, so paths may contain
-    # spaces. With --target these flags apply to target artifacts only.
-    CARGO_HOME=$cargo_home \
-      CARGO_ENCODED_RUSTFLAGS="$(IFS=$'\x1f'; printf '%s' "${remap_flags[*]}")" \
-      RUSTC_WRAPPER='' cargo build --jobs "$NIX_CORES" --release --locked \
-      --target "$TARGET_TRIPLE"
-  )
-  source_binary="$scratch/source/target/$TARGET_TRIPLE/release/claude-code-proxy"
-  if [[ "$("$RESOLVE_SYSTEM")" == "$TARGET_SYSTEM" ]]; then
-    [[ "$("$source_binary" --version)" == "claude-code-proxy $version" ]]
-  fi
-  install_binary "$source_binary" claude-code-proxy
 }
 
 build_bwrap() {
@@ -804,9 +692,9 @@ refresh_manifest() {
   mv -f "$staged" "$manifest"
 }
 
-# Per-tool source pins for BUILDINFO. Release downloads and the Rust source
-# are pinned inside their build functions above; Nix-built tools are pinned by
-# the output store path, which the flake lock fully determines.
+# Per-tool source pins for BUILDINFO. Release downloads are pinned inside
+# their build functions above; Nix-built tools are pinned by the output store
+# path, which the flake lock fully determines.
 nix_tool_pins() {
   local host_system
   host_system="$("$RESOLVE_SYSTEM")"
@@ -820,10 +708,9 @@ source_pins() {
   awk -v target="$TARGET_SYSTEM" '
     /^build_[a-z_]+\(\) \{$/ { fn = $1; sub(/^build_/, "", fn); sub(/\(\)$/, "", fn); gsub(/_/, "-", fn); next }
     /^}$/ { fn = "" }
-    fn != "" && /^  local (version|commit|lock_sha256)=/ {
+    fn != "" && /^  local version=/ {
       sub(/^  local /, ""); print "pin." fn "." $0
     }
-    fn != "" && /remote add origin / { print "pin." fn ".repo=" $NF }
     fn != "" && $0 ~ "^    " target "\\) expected_sha256=" {
       line = $0; sub(/^.*expected_sha256=/, "", line); sub(/ ;;$/, "", line)
       print "pin." fn ".sha256=" line
